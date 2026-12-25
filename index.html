@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Form &amp; Field — workspace preview</title>
+  <style>
+    :root {
+      font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+      color-scheme: light;
+      --paper: #f2f0e9; --surface: #fffefa; --surface-alt: #f7f5ef;
+      --ink: #1d2322; --muted: #6b706b; --line: #dedfd6;
+      --red: #c7402d; --blue: #305b99; --yellow: #e7b848; --green: #35775c;
+      --shadow: 0 16px 48px #29312612; --radius: 8px;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --paper: #1b201f; --surface: #242a28; --surface-alt: #2b312f;
+      --ink: #f4f1e7; --muted: #afb6ab; --line: #444c46;
+      --red: #f17e67; --blue: #91b9ef; --yellow: #eac45f; --green: #8bcbaa;
+      --shadow: 0 16px 48px #0004;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-size: 13px; }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, [role="separator"]:focus-visible {
+      outline: 3px solid var(--blue); outline-offset: -3px;
+    }
+    button { cursor: pointer; }
+    svg { display: block; }
+    .icon { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .app { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; height: 100vh; overflow: hidden; }
+    .titlebar { min-height: 69px; display: flex; align-items: center; gap: 20px; padding: 0 22px; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; flex: none; min-width: 205px; }
+    .brandmark { width: 37px; height: 37px; flex: none; }
+    .brand strong { display: block; font-size: 15px; letter-spacing: -.055em; line-height: 1.1; }
+    .brand small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .top-actions { display: flex; align-items: center; gap: 4px; }
+    .top-button, .icon-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 0; background: transparent; border-radius: 6px;
+    }
+    .top-button { height: 37px; padding: 0 10px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); }
+    .top-button:hover, .icon-button:hover { background: var(--surface-alt); color: var(--ink); }
+    .top-button.active { color: var(--ink); background: var(--paper); }
+    .top-button .accent { color: var(--red); }
+    .top-spacer { flex: 1; }
+    .preview-pill { color: var(--muted); border: 1px solid var(--line); padding: 6px 9px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+    .icon-button { width: 33px; height: 33px; }
+    .top-end { display: flex; align-items: center; gap: 6px; }
+    .window-controls { display: flex; align-items: center; gap: 7px; padding-left: 14px; margin-left: 6px; border-left: 1px solid var(--line); }
+    .window-dot { width: 11px; height: 11px; border: 0; border-radius: 50%; padding: 0; }
+    .window-dot:nth-child(1) { background: var(--yellow); }
+    .window-dot:nth-child(2) { background: var(--green); }
+    .window-dot:nth-child(3) { background: var(--red); }
+    .window-dot:hover { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .workspace-heading { display: flex; align-items: end; gap: 20px; padding: 19px 24px 18px; }
+    .workspace-heading .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .14em; color: var(--red); text-transform: uppercase; }
+    h1 { font-size: 24px; letter-spacing: -.065em; margin: 4px 0 0; line-height: 1; }
+    .workspace-heading p { margin: 0 0 1px; color: var(--muted); font-size: 12px; }
+    .workspace-heading .heading-end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .outline-button, .solid-button { min-height: 33px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .outline-button:hover { border-color: var(--ink); }
+    .solid-button { color: #fff; background: #232a28; border-color: #232a28; }
+    .solid-button:hover { background: #444e49; }
+    .work-scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 14px 14px; }
+    .workbench {
+      --p1: 176px; --p2: 190px; --p3: 414px; --p4: 300px; --p5: 224px;
+      display: grid;
+      grid-template-columns: minmax(150px,var(--p1)) 6px minmax(155px,var(--p2)) 6px minmax(300px,var(--p3)) 6px minmax(240px,var(--p4)) 6px minmax(190px,var(--p5)) 6px;
+      min-width: max-content; min-height: 100%; background: var(--surface);
+      border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .pane { min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .splitter { cursor: col-resize; position: relative; background: var(--line); background-clip: content-box; padding: 0 2px; touch-action: none; }
+    .splitter:hover, .splitter:focus-visible { background-color: var(--blue); }
+    .pane-head { height: 55px; display: flex; align-items: center; gap: 8px; padding: 0 15px; flex: none; border-bottom: 1px solid var(--line); }
+    .pane-head h2 { font-size: 11px; letter-spacing: .01em; margin: 0; font-weight: 750; }
+    .pane-head .right { margin-left: auto; }
+    .count { color: var(--muted); font-size: 10px; }
+    .pane-body { overflow: auto; flex: 1; min-height: 0; }
+    .section-label { display: flex; align-items: center; gap: 8px; padding: 20px 15px 9px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .section-label .right { margin-left: auto; }
+    .project-card { margin: 14px 10px 0; padding: 13px 10px; display: flex; align-items: center; gap: 9px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 5px; }
+    .project-shape { width: 30px; height: 30px; display: grid; place-items: center; background: var(--red); color: white; font-size: 15px; font-weight: 800; }
+    .project-card strong { display: block; font-size: 11px; }
+    .project-card span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .tree-button, .file-button { display: flex; align-items: center; text-align: left; width: calc(100% - 16px); margin: 2px 8px; border: 0; border-radius: 4px; background: transparent; }
+    .tree-button { min-height: 34px; padding: 0 9px; gap: 9px; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .tree-button .icon { width: 15px; height: 15px; }
+    .tree-button.selected { color: var(--ink); background: var(--surface-alt); }
+    .tree-button:hover, .file-button:hover { background: var(--paper); }
+    .tree-button .tree-number { margin-left: auto; font-size: 10px; color: var(--muted); }
+    .tree-indent { padding-left: 22px; }
+    .folder-note { margin: 23px 15px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .search { margin: 14px 12px 8px; display: flex; align-items: center; gap: 7px; padding: 8px 9px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+    .search .icon { width: 14px; height: 14px; }
+    .search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 11px; }
+    .file-list { padding-top: 3px; }
+    .file-button { gap: 9px; padding: 10px 8px; min-height: 54px; }
+    .file-button[aria-current="true"] { background: var(--surface-alt); box-shadow: inset 3px 0 var(--red); }
+    .file-symbol { width: 29px; height: 33px; display: grid; place-items: center; flex: none; border: 1px solid var(--line); background: var(--surface); font-size: 9px; font-weight: 800; color: var(--blue); }
+    .file-symbol.mermaid { color: var(--red); }
+    .file-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; }
+    .file-date { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .file-text { min-width: 0; }
+    .empty-search { display: none; padding: 15px; color: var(--muted); font-size: 11px; }
+    .editor-head { gap: 6px; }
+    .editor-head .file-breadcrumb { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; font-size: 11px; }
+    .editor-head .slash { color: var(--line); padding: 0 2px; }
+    .editor-tools { display: flex; align-items: center; gap: 9px; padding: 14px 18px 0; }
+    .toggle { display: inline-flex; padding: 3px; background: var(--paper); border-radius: 5px; }
+    .toggle button { border: 0; border-radius: 3px; background: transparent; padding: 6px 10px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .toggle button[aria-pressed="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 3px #0002; }
+    .editor-tools .right { margin-left: auto; }
+    .mini-label { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .document { padding: 35px 36px 36px; max-width: 670px; margin: 0 auto; }
+    .doc-kicker { display: flex; align-items: center; gap: 7px; color: var(--red); text-transform: uppercase; letter-spacing: .13em; font-size: 9px; font-weight: 800; }
+    .doc-kicker::before { content: ""; width: 7px; height: 7px; background: var(--red); }
+    .document h3 { font-size: clamp(29px, 3vw, 39px); line-height: 1.03; letter-spacing: -.065em; margin: 15px 0 15px; }
+    .document .lead { color: var(--muted); font-size: 13px; line-height: 1.75; max-width: 43ch; }
+    .doc-rule { height: 1px; background: var(--line); margin: 25px 0; }
+    .document h4 { font-size: 15px; margin: 0 0 11px; letter-spacing: -.02em; }
+    .document p, .document li { line-height: 1.8; font-size: 12px; }
+    .document p { margin: 0 0 14px; }
+    .document ul { padding-left: 18px; margin: 0; }
+    .document li::marker { color: var(--red); }
+    .callout { margin-top: 23px; padding: 14px 15px; background: var(--surface-alt); border-left: 3px solid var(--yellow); line-height: 1.6; font-size: 11px; }
+    .callout strong { display: block; margin-bottom: 3px; }
+    .code-area { display: none; width: calc(100% - 40px); min-height: 370px; margin: 24px 20px; padding: 18px; resize: vertical; color: var(--ink); background: var(--surface-alt); border: 1px solid var(--line); line-height: 1.8; font: 11px/1.8 Consolas, monospace; }
+    .mermaid-preview { margin-top: 20px; padding: 16px; border: 1px solid var(--line); background: var(--surface-alt); }
+    .graph-head .graph-badge { margin-left: auto; padding: 4px 6px; background: var(--surface-alt); color: var(--muted); font-size: 9px; font-weight: 700; }
+    .graph-intro { padding: 18px 16px 0; }
+    .graph-intro strong { font-size: 12px; }
+    .graph-intro p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .graph-stage { position: relative; min-height: 315px; margin: 8px 0; background-image: radial-gradient(var(--line) 0.8px, transparent 0.8px); background-size: 17px 17px; }
+    .graph-stage svg { width: 100%; min-height: 315px; }
+    .graph-stage .edge { stroke: var(--line); stroke-width: 1.5; }
+    .graph-stage .edge-suggested { stroke: var(--blue); stroke-dasharray: 4 5; opacity: .65; }
+    .graph-stage text { font-family: inherit; fill: var(--ink); font-size: 9px; font-weight: 700; }
+    .graph-stage .node-click { cursor: pointer; }
+    .graph-stage .node-click:focus-visible { outline: none; }
+    .graph-stage .node-click:focus-visible circle { stroke: var(--ink); stroke-width: 3; }
+    .graph-stage .node-click:hover circle { stroke: var(--ink); stroke-width: 2; }
+    .graph-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 16px 17px; color: var(--muted); font-size: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+    .legend-dot.blue { background: var(--blue); }
+    .insight { margin: 0 14px 16px; padding: 12px; border: 1px solid var(--line); font-size: 11px; line-height: 1.55; }
+    .insight .insight-title { color: var(--blue); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; }
+    .insight p { margin: 6px 0 0; }
+    .detail { padding: 16px; }
+    .detail-title { display: flex; align-items: center; gap: 10px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
+    .detail-title strong { display: block; font-size: 11px; overflow-wrap: anywhere; }
+    .detail-title small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    dl { margin: 0; }
+    .metadata-row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 10px 0; font-size: 10px; }
+    dt { color: var(--muted); }
+    dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+    .detail hr { border: 0; border-top: 1px solid var(--line); margin: 9px 0 16px; }
+    .detail h3 { margin: 0 0 10px; font-size: 10px; }
+    .tag { display: inline-block; padding: 5px 7px; margin: 0 3px 5px 0; background: var(--surface-alt); border: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+    .history-item { padding: 8px 0 8px 13px; border-left: 1px solid var(--line); font-size: 10px; line-height: 1.5; }
+    .history-item strong { display: block; font-size: 10px; }
+    .history-item span { color: var(--muted); }
+    .footer { min-height: 32px; display: flex; align-items: center; gap: 16px; padding: 0 20px; color: var(--muted); font-size: 10px; border-top: 1px solid var(--line); background: var(--surface); }
+    .footer .right { margin-left: auto; }
+    .status-dot { display: inline-block; width: 6px; height: 6px; background: var(--green); border-radius: 50%; margin-right: 5px; }
+    .toast { position: fixed; right: 20px; bottom: 45px; max-width: 330px; padding: 11px 15px; background: var(--ink); color: var(--surface); box-shadow: var(--shadow); font-size: 11px; line-height: 1.5; z-index: 3; }
+    .settings { position: fixed; right: 75px; top: 61px; z-index: 2; width: 215px; padding: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+    .settings h2 { margin: 0 0 7px; font-size: 12px; }
+    .settings p { color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .settings button { width: 100%; justify-content: flex-start; }
+    [hidden] { display: none !important; }
+    @media (max-width: 900px) {
+      .titlebar { gap: 8px; padding: 0 12px; }
+      .brand { min-width: auto; }
+      .top-button { padding: 0 8px; }
+      .top-button .top-label, .preview-pill { display: none; }
+      .workspace-heading { padding: 16px; }
+      .workspace-heading p { display: none; }
+    }
+    @media (max-width: 520px) {
+      .brand strong { font-size: 13px; }
+      .brand small { font-size: 8px; }
+      .top-actions { gap: 0; }
+      .window-controls { display: none; }
+      .workspace-heading .heading-end { display: none; }
+      .footer .hide-small { display: none; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button { transition: background-color .16s ease, color .16s ease, border-color .16s ease; }
+      .brandmark { transition: transform .25s ease; }
+      .brand:hover .brandmark { transform: rotate(12deg); }
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5h14v11H9l-4 3z"/><path d="M9 10h6M9 13h4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 2 2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2zM19 17v4M17 19h4"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 1-1.7-1.5-1.1v-.4l1.5-1.1-1-1.7-1.8.5-.4-.3-.4-1.8h-2l-.4 1.8-.4.3-1.8-.5-1 1.7 1.5 1.1v.4l-1.5 1.1 1 1.7 1.8-.5.4.3.4 1.8h2l.4-1.8.4-.3z" transform="translate(-2 -2) scale(1.17)"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v10H3z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></symbol>
+  </svg>
+  <div class="app">
+    <header class="titlebar">
+      <div class="brand">
+        <svg class="brandmark" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" fill="#242a28"/><circle cx="13" cy="13" r="7" fill="#e7b848"/><path d="M20 6h12v13H20z" fill="#c7402d"/><path d="M6 31 16 20l10 11z" fill="#f3f0e5"/><circle cx="29" cy="28" r="4" fill="#6c97c9"/></svg>
+        <div><strong>FORM &amp; FIELD</strong><small>GitHub Marketplace</small></div>
+      </div>
+      <nav class="top-actions" aria-label="Main navigation">
+        <button class="top-button active" type="button" data-demo="Workspace is the active preview."><svg class="icon"><use href="#i-grid"/></svg><span class="top-label">Workspace</span></button>
+        <button class="top-button" type="button" data-demo="Search is a preview in this design."><svg class="icon"><use href="#i-search"/></svg><span class="top-label">Search</span></button>
+        <button class="top-button" type="button" data-demo="Copilot chat is planned; this is a design preview."><svg class="icon"><use href="#i-chat"/></svg><span class="top-label">Chat</span></button>
+        <button class="top-button" type="button" data-demo="App integrations are planned; no modules are installed."><svg class="icon accent"><use href="#i-spark"/></svg><span class="top-label">Explore</span></button>
+      </nav>
+      <div class="top-spacer"></div>
+      <div class="top-end">
+        <span class="preview-pill">Design preview</span>
+        <button class="icon-button" id="settings-button" type="button" aria-label="Open preview settings" aria-expanded="false" aria-controls="settings"><svg class="icon"><use href="#i-settings"/></svg></button>
+        <div class="window-controls" aria-label="Window control examples">
+          <button class="window-dot" type="button" aria-label="Minimize preview" data-demo="Window controls are examples in this browser preview."></button>
+          <button class="window-dot" type="button" aria-label="Maximize preview" data-demo="Window controls are examples in this browser preview."></button>
+          <button class="window-dot" type="button" aria-label="Close preview" data-demo="Window controls are examples in this browser preview."></button>
+        </div>
+      </div>
+    </header>
+    <section class="workspace-heading" aria-labelledby="workspace-title">
+      <div><div class="eyebrow">A space for thinking</div><h1 id="workspace-title">Your ideas, connected.</h1></div>
+      <p>Make room for the connections that matter.</p>
+      <div class="heading-end"><button class="outline-button" type="button" data-demo="Project switching is a preview."><span>◉</span> Personal workspace</button><button class="solid-button" type="button" data-demo="Adding a document is not available in the preview."><svg class="icon"><use href="#i-plus"/></svg>New note</button></div>
+    </section>
+    <div class="work-scroll">
+      <main class="workbench" aria-label="Knowledge workspace preview">
+        <aside class="pane" aria-labelledby="projects-heading">
+          <div class="pane-head"><h2 id="projects-heading">Projects</h2><button class="icon-button right" type="button" aria-label="Add project" data-demo="Project creation is not available in the preview."><svg class="icon"><use href="#i-plus"/></svg></button></div>
+          <div class="pane-body">
+            <div class="project-card"><div class="project-shape">F</div><div><strong>Field notes</strong><span>Personal project</span></div></div>
+            <div class="section-label">Folders <span class="right">04</span></div>
+            <button class="tree-button selected" type="button" data-folder="All notes"><svg class="icon"><use href="#i-folder"/></svg>All notes <span class="tree-number">04</span></button>
+            <button class="tree-button tree-indent" type="button" data-folder="Ideas"><svg class="icon"><use href="#i-folder"/></svg>Ideas <span class="tree-number">02</span></button>
+            <button class="tree-button tree-indent" type="button" data-folder="Diagrams"><svg class="icon"><use href="#i-folder"/></svg>Diagrams <span class="tree-number">01</span></button>
+            <button class="tree-button tree-indent" type="button" data-folder="Research"><svg class="icon"><use href="#i-folder"/></svg>Research <span class="tree-number">01</span></button>
+            <div class="folder-note">A little structure for a lot of ideas.</div>
+          </div>
+        </aside>
+        <div class="splitter" role="separator" aria-label="Resize projects panel" aria-orientation="vertical" aria-valuemin="150" aria-valuemax="400" aria-valuenow="176" tabindex="0" data-panel="1"></div>
+        <aside class="pane" aria-labelledby="files-heading">
+          <div class="pane-head"><h2 id="files-heading">All notes</h2><span class="count">04</span><button class="icon-button right" type="button" aria-label="More file options" data-demo="File options are not available in the preview."><svg class="icon"><use href="#i-more"/></svg></button></div>
+          <div class="pane-body">
+            <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="file-search" type="search" placeholder="Find a note..." aria-label="Filter sample notes"></label>
+            <div class="section-label">Recently opened</div>
+            <div class="file-list" id="file-list"></div>
+            <div class="empty-search" id="empty-search">No sample notes found.</div>
+          </div>
+        </aside>
+        <div class="splitter" role="separator" aria-label="Resize files panel" aria-orientation="vertical" aria-valuemin="155" aria-valuemax="400" aria-valuenow="190" tabindex="0" data-panel="2"></div>
+        <section class="pane" aria-labelledby="editor-heading">
+          <div class="pane-head editor-head"><span class="count">Field notes</span><span class="slash">/</span><h2 class="file-breadcrumb" id="editor-heading">The shape of an idea.md</h2><button class="icon-button right" type="button" aria-label="More document options" data-demo="Document actions are not available in the preview."><svg class="icon"><use href="#i-more"/></svg></button></div>
+          <div class="editor-tools"><div class="toggle" role="group" aria-label="Document display mode"><button type="button" data-mode="visual" aria-pressed="true">Visual</button><button type="button" data-mode="code" aria-pressed="false">Code</button></div><span class="right mini-label">Sample document · not saved</span></div>
+          <div class="pane-body">
+            <article class="document" id="document"></article>
+            <textarea class="code-area" id="code-area" aria-label="Sample document source" readonly spellcheck="false"></textarea>
+          </div>
+        </section>
+        <div class="splitter" role="separator" aria-label="Resize document panel" aria-orientation="vertical" aria-valuemin="300" aria-valuemax="900" aria-valuenow="414" tabindex="0" data-panel="3"></div>
+        <section class="pane" aria-labelledby="graph-heading">
+          <div class="pane-head graph-head"><h2 id="graph-heading">Knowledge graph</h2><span class="graph-badge">SAMPLE</span><button class="icon-button" type="button" aria-label="Graph options" data-demo="Graph options are not available in the preview."><svg class="icon"><use href="#i-more"/></svg></button></div>
+          <div class="pane-body">
+            <div class="graph-intro"><strong>See the bigger picture.</strong><p>A little map of ideas related to your open note.</p></div>
+            <div class="graph-stage">
+              <svg viewBox="0 0 300 315" role="img" aria-labelledby="graph-title graph-desc">
+                <title id="graph-title">Example knowledge graph</title><desc id="graph-desc">The current document is surrounded by related example documents. Select a related node to open it.</desc>
+                <line class="edge" data-link="map" x1="148" y1="153" x2="64" y2="73"/><line class="edge edge-suggested" data-link="practice" x1="148" y1="153" x2="239" y2="85"/><line class="edge edge-suggested" data-link="observations" x1="148" y1="153" x2="228" y2="241"/><line class="edge" data-link="idea" x1="148" y1="153" x2="60" y2="239"/>
+                <circle cx="148" cy="153" r="50" fill="none" stroke="var(--line)"/><circle cx="148" cy="153" r="39" fill="none" stroke="var(--line)"/>
+                <circle cx="148" cy="153" r="27" fill="var(--red)"/><circle cx="148" cy="153" r="6" fill="var(--surface)"/>
+                <text x="148" y="201" text-anchor="middle" id="graph-current">This note</text>
+                <g class="node-click" role="button" tabindex="0" aria-label="Open Connection map" data-open="map"><circle cx="64" cy="73" r="14" fill="var(--blue)"/><text x="64" y="103" text-anchor="middle">Connection map</text></g>
+                <g class="node-click" role="button" tabindex="0" aria-label="Open Creative practice" data-open="practice"><circle cx="239" cy="85" r="11" fill="var(--yellow)"/><text x="239" y="111" text-anchor="middle">Creative practice</text></g>
+                <g class="node-click" role="button" tabindex="0" aria-label="Open Small observations" data-open="observations"><circle cx="228" cy="241" r="15" fill="var(--green)"/><text x="228" y="270" text-anchor="middle">Observations</text></g>
+                <g class="node-click" role="button" tabindex="0" aria-label="Open The shape of an idea" data-open="idea"><circle cx="60" cy="239" r="9" fill="var(--ink)"/><text x="60" y="264" text-anchor="middle">Shape of an idea</text></g>
+              </svg>
+            </div>
+            <div class="graph-legend"><span class="legend-item"><span class="legend-dot"></span>Current note</span><span class="legend-item"><span class="legend-dot blue"></span>Related idea</span></div>
+            <div class="insight"><div class="insight-title">✦ &nbsp; A connection to explore</div><p>Both notes explore how a small idea can grow into something meaningful.</p></div>
+          </div>
+        </section>
+        <div class="splitter" role="separator" aria-label="Resize graph panel" aria-orientation="vertical" aria-valuemin="240" aria-valuemax="650" aria-valuenow="300" tabindex="0" data-panel="4"></div>
+        <aside class="pane" aria-labelledby="details-heading">
+          <div class="pane-head"><h2 id="details-heading">Details</h2><button class="icon-button right" type="button" aria-label="More detail options" data-demo="Metadata actions are not available in the preview."><svg class="icon"><use href="#i-more"/></svg></button></div>
+          <div class="pane-body detail">
+            <div class="detail-title"><div class="file-symbol" id="detail-symbol">MD</div><div><strong id="detail-name">The shape of an idea.md</strong><small>Sample document</small></div></div>
+            <dl><div class="metadata-row"><dt>Project</dt><dd>Field notes</dd></div><div class="metadata-row"><dt>Type</dt><dd id="detail-type">Markdown</dd></div><div class="metadata-row"><dt>Updated</dt><dd>Today</dd></div><div class="metadata-row"><dt>Location</dt><dd>Managed</dd></div></dl>
+            <hr><h3>Topics</h3><span class="tag">ideas</span><span class="tag">thinking</span><span class="tag">connections</span>
+            <hr><h3>Version history <span class="count"> · sample</span></h3><div class="history-item"><strong>Latest version</strong><span>Today, 10:42 AM</span></div><div class="history-item"><strong>Earlier version</strong><span>Yesterday, 4:18 PM</span></div>
+          </div>
+        </aside>
+        <div class="splitter" role="separator" aria-label="Resize details panel" aria-orientation="vertical" aria-valuemin="190" aria-valuemax="400" aria-valuenow="224" tabindex="0" data-panel="5"></div>
+      </main>
+    </div>
+    <footer class="footer"><span><span class="status-dot"></span>Design preview</span><span class="hide-small">Sample data · nothing is saved</span><span class="right hide-small">Made for curious minds</span><span>✦</span></footer>
+  </div>
+  <section class="settings" id="settings" aria-label="Preview settings" hidden>
+    <h2>Make it yours</h2><p>Switch the appearance of this design preview.</p>
+    <button class="outline-button" type="button" id="theme-button">◐ &nbsp; Switch appearance</button>
+  </section>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script>
+    (() => {
+      const notes = [
+        { id: 'idea', name: 'The shape of an idea.md', folder: 'Ideas', type: 'Markdown', symbol: 'MD', date: 'Today', title: 'The shape of an idea', kicker: 'A note on ideas', lead: 'Good ideas rarely arrive fully formed. They begin as a question, a sketch, or a connection we almost missed.', heading: 'Start with curiosity', body: 'A thought becomes more useful when we give it a place to live. Write it down, follow the thread, and see what it might connect to.', bullets: ['Notice the small details.', 'Make connections across ideas.', 'Leave room for the unexpected.'], callout: 'An idea does not need to be finished to be worth keeping.', code: '# The shape of an idea\n\nGood ideas rarely arrive fully formed. They begin as a question, a sketch, or a connection we almost missed.\n\n## Start with curiosity\n\nA thought becomes more useful when we give it a place to live.\n\n- Notice the small details.\n- Make connections across ideas.\n- Leave room for the unexpected.' },
+        { id: 'map', name: 'Connection map.mmd', folder: 'Diagrams', type: 'Mermaid', symbol: 'MMD', date: 'Today', title: 'Connection map', kicker: 'A diagram in progress', lead: 'A simple map of how ideas find one another.', heading: 'From thought to connection', body: 'Every diagram starts with a few building blocks. The future app will let you shape these connections visually.', bullets: ['Capture the thought.', 'Find a related idea.', 'Make the connection visible.'], callout: 'Visual Mermaid editing is part of the planned app, not this preview.', code: 'flowchart LR\n    A[Notice] --> B[Collect]\n    B --> C[Connect]\n    C --> D[Create]' },
+        { id: 'practice', name: 'Creative practice.md', folder: 'Ideas', type: 'Markdown', symbol: 'MD', date: 'Yesterday', title: 'Creative practice', kicker: 'A note on process', lead: 'A small, regular practice makes space for new ideas.', heading: 'Make a little room', body: 'The best systems invite exploration rather than getting in the way. Start small and keep showing up.', bullets: ['Collect inspiration.', 'Ask better questions.', 'Share what you discover.'], callout: 'Progress begins with a little attention.', code: '# Creative practice\n\nA small, regular practice makes space for new ideas.\n\n## Make a little room\n\n- Collect inspiration.\n- Ask better questions.\n- Share what you discover.' },
+        { id: 'observations', name: 'Small observations.md', folder: 'Research', type: 'Markdown', symbol: 'MD', date: 'Monday', title: 'Small observations', kicker: 'A note on noticing', lead: 'The most interesting connections often start with something ordinary.', heading: 'Collect the details', body: 'Keep a record of what catches your attention. Patterns have a way of appearing when you look back.', bullets: ['Look closely.', 'Record what surprises you.', 'Return to your notes.'], callout: 'Paying attention is a creative act.', code: '# Small observations\n\nThe most interesting connections often start with something ordinary.\n\n## Collect the details\n\n- Look closely.\n- Record what surprises you.\n- Return to your notes.' }
+      ];
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => [...document.querySelectorAll(selector)];
+      const list = $('#file-list');
+      let active = notes[0];
+      let folder = 'All notes';
+      let mode = 'visual';
+      let toastTimer;
+      function toast(message) {
+        const element = $('#toast');
+        element.textContent = message;
+        element.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { element.hidden = true; }, 3500);
+      }
+      function renderList() {
+        const query = $('#file-search').value.trim().toLowerCase();
+        const filtered = notes.filter((note) => (folder === 'All notes' || note.folder === folder) && note.name.toLowerCase().includes(query));
+        list.replaceChildren();
+        filtered.forEach((note) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'file-button';
+          button.setAttribute('aria-current', String(note.id === active.id));
+          const symbol = document.createElement('span');
+          symbol.className = `file-symbol${note.type === 'Mermaid' ? ' mermaid' : ''}`;
+          symbol.textContent = note.symbol;
+          const text = document.createElement('span');
+          text.className = 'file-text';
+          const name = document.createElement('span');
+          name.className = 'file-name';
+          name.textContent = note.name;
+          const date = document.createElement('span');
+          date.className = 'file-date';
+          date.textContent = note.date;
+          text.append(name, date);
+          button.append(symbol, text);
+          button.addEventListener('click', () => selectNote(note.id));
+          list.append(button);
+        });
+        $('#empty-search').style.display = filtered.length ? 'none' : 'block';
+        $('#files-heading').textContent = folder;
+        $('.pane-head .count').textContent = String(filtered.length).padStart(2, '0');
+      }
+      function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text) node.textContent = text;
+        return node;
+      }
+      function selectNote(id) {
+        const note = notes.find((item) => item.id === id);
+        if (!note) return;
+        active = note;
+        $('#editor-heading').textContent = note.name;
+        $('#detail-name').textContent = note.name;
+        $('#detail-type').textContent = note.type;
+        $('#detail-symbol').textContent = note.symbol;
+        $('#detail-symbol').classList.toggle('mermaid', note.type === 'Mermaid');
+        $('#graph-current').textContent = note.title;
+        $$('[data-open]').forEach((node) => node.toggleAttribute('hidden', node.dataset.open === note.id));
+        $$('[data-link]').forEach((edge) => edge.toggleAttribute('hidden', edge.dataset.link === note.id));
+        $('#code-area').value = note.code;
+        const doc = $('#document');
+        doc.replaceChildren();
+        doc.append(element('div', 'doc-kicker', note.kicker), element('h3', '', note.title), element('p', 'lead', note.lead), element('div', 'doc-rule'), element('h4', '', note.heading), element('p', '', note.body));
+        const bullets = element('ul');
+        note.bullets.forEach((item) => bullets.append(element('li', '', item)));
+        doc.append(bullets);
+        const callout = element('div', 'callout');
+        callout.append(element('strong', '', 'A thought to keep'), document.createTextNode(note.callout));
+        doc.append(callout);
+        if (note.type === 'Mermaid') {
+          const diagram = element('div', 'mermaid-preview');
+          diagram.setAttribute('aria-label', 'Example diagram: notice, collect, connect, create');
+          diagram.textContent = '●  Notice   →   ■  Collect   →   ▲  Connect   →   ●  Create';
+          doc.append(diagram);
+        }
+        renderList();
+      }
+      function setMode(next) {
+        mode = next;
+        $$('[data-mode]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+        $('#document').style.display = mode === 'visual' ? 'block' : 'none';
+        $('#code-area').style.display = mode === 'code' ? 'block' : 'none';
+      }
+      $$('[data-mode]').forEach((button) => button.addEventListener('click', () => setMode(button.dataset.mode)));
+      $$('[data-folder]').forEach((button) => button.addEventListener('click', () => {
+        folder = button.dataset.folder;
+        $$('[data-folder]').forEach((item) => item.classList.toggle('selected', item === button));
+        renderList();
+      }));
+      $('#file-search').addEventListener('input', renderList);
+      $$('[data-demo]').forEach((button) => button.addEventListener('click', () => toast(button.dataset.demo)));
+      $$('[data-open]').forEach((node) => {
+        const open = () => { folder = 'All notes'; $$('[data-folder]').forEach((item) => item.classList.toggle('selected', item.dataset.folder === folder)); $('#file-search').value = ''; selectNote(node.dataset.open); };
+        node.addEventListener('click', open);
+        node.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
+      });
+      $('#settings-button').addEventListener('click', () => {
+        const panel = $('#settings');
+        panel.hidden = !panel.hidden;
+        $('#settings-button').setAttribute('aria-expanded', String(!panel.hidden));
+      });
+      $('#theme-button').addEventListener('click', () => {
+        const root = document.documentElement;
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      });
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+      const workbench = $('.workbench');
+      const documentSplitter = $('[data-panel="3"]');
+      let preferredDocumentWidth = 414;
+      function fitDocument() {
+        const scroller = $('.work-scroll');
+        const style = getComputedStyle(scroller);
+        const available = scroller.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2;
+        const otherPanels = [1, 2, 4, 5].reduce((total, panel) => total + Number($(`[data-panel="${panel}"]`).getAttribute('aria-valuenow')), 30);
+        const width = Math.max(preferredDocumentWidth, Math.min(900, available - otherPanels));
+        workbench.style.setProperty('--p3', `${width}px`);
+        documentSplitter.setAttribute('aria-valuenow', String(width));
+      }
+      fitDocument();
+      window.addEventListener('resize', fitDocument);
+      $$('.splitter').forEach((splitter) => {
+        const panel = splitter.dataset.panel;
+        const setWidth = (width) => {
+          const min = Number(splitter.getAttribute('aria-valuemin'));
+          const max = Number(splitter.getAttribute('aria-valuemax'));
+          const bounded = Math.round(Math.max(min, Math.min(max, width)));
+          workbench.style.setProperty(`--p${panel}`, `${bounded}px`);
+          splitter.setAttribute('aria-valuenow', String(bounded));
+          if (panel === '3') preferredDocumentWidth = bounded;
+        };
+        splitter.addEventListener('pointerdown', (event) => {
+          event.preventDefault();
+          const startX = event.clientX;
+          const startWidth = splitter.previousElementSibling.getBoundingClientRect().width;
+          splitter.setPointerCapture(event.pointerId);
+          const move = (moveEvent) => setWidth(startWidth + moveEvent.clientX - startX);
+          const end = () => { splitter.removeEventListener('pointermove', move); splitter.removeEventListener('pointerup', end); splitter.removeEventListener('pointercancel', end); };
+          splitter.addEventListener('pointermove', move);
+          splitter.addEventListener('pointerup', end);
+          splitter.addEventListener('pointercancel', end);
+        });
+        splitter.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          setWidth(Number(splitter.getAttribute('aria-valuenow')) + (event.key === 'ArrowRight' ? 10 : -10));
+        });
+      });
+      selectNote('idea');
+    })();
+  </script>
+</body>
+</html>
